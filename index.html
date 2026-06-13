@@ -140,7 +140,7 @@
 </head>
 <body>
 
-<div class="header"><a href="#" onclick="navTo('/');return false;"><span class="accent">Anime</span>Shrine <span style="font-size:12px;color:#888;font-weight:normal;">Lite</span></a></div>
+<div class="header"><a href="#" onclick="navTo('/recent');return false;"><span class="accent">Anime</span>Shrine <span style="font-size:12px;color:#888;font-weight:normal;">Lite</span></a></div>
 
 <div class="search-box">
   <form onsubmit="doApiSearch();return false;">
@@ -159,7 +159,7 @@
 </div>
 
 <div class="dock" id="dock">
-  <a href="#" onclick="navTo('/');return false;"><span class="ic">&#127968;</span>Home</a>
+  <a href="#" onclick="navTo('/recent');return false;"><span class="ic">&#127968;</span>Home</a>
   <a href="#" onclick="navTo('/recent');return false;"><span class="ic">&#9201;</span>Recent</a>
   <a href="#" onclick="navTo('/catalog');return false;"><span class="ic">&#128218;</span>Catalog</a>
   <a href="#" onclick="navTo('/ongoing');return false;"><span class="ic">&#128245;</span>Ongoing</a>
@@ -353,7 +353,7 @@ function goBack() {
     var prev = navHistory[navHistory.length - 1];
     loadPage(prev);
   } else {
-    loadPage('/');
+    loadPage('/recent');
   }
 }
 
@@ -761,8 +761,9 @@ function renderDownloadPage(html) {
   content.innerHTML = out;
 }
 
-loadPage('/');
+loadPage('/recent');
 </script>
 
 </body>
 </html>
+
