@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Shrine - Lite</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:0 0 60px 0; font-family: Helvetica, Arial, sans-serif; background:#050507; color:#fff; }
+
+  .dock {
+    position: fixed; left:0; right:0; bottom:0; z-index:100;
+    display:flex; justify-content:space-around; align-items:center;
+    padding:10px 6px;
+    background: rgba(15,15,20,0.75);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top:1px solid rgba(255,255,255,0.08);
+    -webkit-transition: -webkit-transform 0.25s ease;
+    transition: transform 0.25s ease;
+  }
+  .dock.hidden { -webkit-transform: translateY(100%); transform: translateY(100%); }
+  .dock a {
+    color:#999; text-decoration:none; font-size:11px; text-align:center;
+    flex:1; padding:4px 2px;
+  }
+  .dock a .ic { display:block; font-size:18px; margin-bottom:2px; }
+  .dock a.active { color:#8b5cf6; }
+
+  .header {
+    padding:14px 12px;
+    background: rgba(10,10,14,0.7);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .header a { color:#fff; text-decoration:none; font-size:20px; font-weight:bold; }
+  .header .accent { color:#8b5cf6; }
+
+  .nav {
+    padding:8px 10px;
+    background: rgba(10,10,14,0.5);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .nav a { color:#ccc; text-decoration:none; margin-right:14px; font-size:13px; display:inline-block; padding:4px 0; }
+
+  .search-box { padding:10px 12px; background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.06); }
+  .search-box form { display:flex; gap:8px; }
+  .search-box input {
+    flex:1; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05); color:#fff; font-size:14px;
+  }
+  .search-box button {
+    padding:10px 16px; border-radius:8px; border:none; background:#8b5cf6; color:#fff; font-size:14px; font-weight:bold;
+  }
+
+  .section-title { padding:14px 12px 8px; font-size:17px; font-weight:bold; color:#fff; }
+
+  .grid { padding:6px; }
+  .card {
+    display:block; float:left; width:46%; margin:2%;
+    background: rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:10px;
+    text-decoration:none; color:#fff;
+    overflow:hidden;
+  }
+  .card img { width:100%; height:auto; display:block; background:#111; }
+  .card .title { padding:8px 8px 2px; font-size:13px; font-weight:bold; line-height:1.3; }
+  .clear { clear:both; }
+
+  .loading { padding:30px; text-align:center; color:#8b5cf6; font-size:14px; }
+  .error { padding:20px; text-align:center; color:#f87171; font-size:13px; }
+
+  .footer { padding:14px; text-align:center; font-size:11px; color:#666; clear:both; border-top:1px solid rgba(255,255,255,0.06); margin-top:10px; }
+  .footer a { color:#8b5cf6; }
+
+  .page-bg {
+    position: fixed; top:0; left:0; right:0; bottom:0; z-index:-1;
+    background-size: cover; background-position: center;
+    -webkit-filter: blur(30px); filter: blur(30px);
+    -webkit-transform: scale(1.15); transform: scale(1.15);
+    opacity: 1;
+  }
+  .page-bg-overlay {
+    position: fixed; top:0; left:0; right:0; bottom:0; z-index:-1;
+    background: -webkit-linear-gradient(rgba(5,5,7,0.1), rgba(5,5,7,0.75));
+    background: linear-gradient(rgba(5,5,7,0.1), rgba(5,5,7,0.75));
+  }
+  .back-link { display:inline-block; padding:10px 12px; color:#a78bfa; text-decoration:none; font-size:13px; }
+  .detail-hero { padding:10px 12px; text-align:center; }
+  .detail-hero img { max-width:160px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); }
+  .detail-title { padding:10px 12px 4px; font-size:20px; font-weight:bold; }
+  .detail-meta { padding:0 12px 8px; font-size:12px; color:#aaa; }
+  .detail-meta .badge {
+    display:inline-block; background: rgba(139,92,246,0.15); color:#a78bfa;
+    border-radius:6px; padding:2px 8px; font-size:11px; margin-right:6px; margin-bottom:4px;
+  }
+  .synopsis { padding:0 12px 10px; font-size:13px; color:#ccc; line-height:1.5; }
+  .tags { padding:0 12px 10px; }
+  .tag {
+    display:inline-block; background: rgba(255,255,255,0.05); color:#999;
+    border-radius:6px; padding:3px 8px; font-size:11px; margin:0 4px 4px 0;
+  }
+
+  .ep-row {
+    display:block; padding:12px; margin:0 12px 8px; background: rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.06); border-radius:10px;
+    color:#fff; text-decoration:none; font-size:13px;
+  }
+
+  .dl-card {
+    margin:0 12px 10px; padding:14px; border-radius:12px;
+    background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+  }
+  .dl-card .q-label { font-size:14px; font-weight:bold; color:#fff; }
+  .dl-card .q-meta { font-size:12px; color:#999; margin:4px 0 10px; }
+  .btn-download {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px; border-radius:10px; background:#8b5cf6; color:#fff;
+    text-decoration:none; font-size:14px; font-weight:bold; margin-bottom:6px;
+  }
+  .btn-telegram {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px; border-radius:10px; background: rgba(56,189,248,0.12);
+    border:1px solid rgba(56,189,248,0.3); color:#38bdf8;
+    text-decoration:none; font-size:14px; font-weight:bold;
+  }
+  .btn-vlc {
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:12px; border-radius:10px; background: rgba(255,140,0,0.12);
+    border:1px solid rgba(255,140,0,0.35); color:#ff9d2f;
+    text-decoration:none; font-size:14px; font-weight:bold; margin-bottom:6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header"><a href="#" onclick="navTo('/');return false;"><span class="accent">Anime</span>Shrine <span style="font-size:12px;color:#888;font-weight:normal;">Lite</span></a></div>
+
+<div class="search-box">
+  <form onsubmit="doApiSearch();return false;">
+    <input type="text" id="searchInput" placeholder="Search anime...">
+    <button type="submit">Go</button>
+  </form>
+</div>
+<div class="search-box">
+  <input type="text" id="filterInput" placeholder="Or type to filter Browse All results..." oninput="filterBrowseAll()" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;font-size:14px;">
+</div>
+
+
+
+<div id="content">
+  <div class="loading">Loading...</div>
+</div>
+
+<div class="dock" id="dock">
+  <a href="#" onclick="navTo('/');return false;"><span class="ic">&#127968;</span>Home</a>
+  <a href="#" onclick="navTo('/recent');return false;"><span class="ic">&#9201;</span>Recent</a>
+  <a href="#" onclick="navTo('/catalog');return false;"><span class="ic">&#128218;</span>Catalog</a>
+  <a href="#" onclick="navTo('/ongoing');return false;"><span class="ic">&#128245;</span>Ongoing</a>
+  <a href="#" onclick="navTo('/browseall');return false;"><span class="ic">&#128269;</span>Browse</a>
+</div>
+
+<div class="footer">
+  Lite version for older devices &middot; <a href="https://animeshrine.xyz/" target="_blank">Full site</a>
+</div>
+
+<script>
+var BASE_URL = "";
+var PROXIES = [""];
+var navHistory = ['/'];
+
+var lastScrollY = 0;
+window.onscroll = function() {
+  var dock = document.getElementById('dock');
+  if (!dock) return;
+  var y = window.pageYOffset || document.documentElement.scrollTop;
+  if (y > lastScrollY && y > 80) {
+    dock.className = 'dock hidden';
+  } else {
+    dock.className = 'dock';
+  }
+  lastScrollY = y;
+};
+
+function buildUrl(path, proxyIndex) {
+  return path;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function doApiSearch() {
+  var q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+
+  var content = document.getElementById('content');
+  content.innerHTML = '<div class="loading">Searching...</div>';
+  window.scrollTo(0,0);
+
+  trySearch(q, 0);
+}
+
+function trySearch(q, proxyIndex) {
+  var content = document.getElementById('content');
+
+  if (proxyIndex >= 1) {
+    content.innerHTML = '<div class="error">Search failed on all available proxies (last status likely 403/blocked). Try again in a moment.</div>';
+    return;
+  }
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', buildUrl('/api/search?q=' + encodeURIComponent(q) + '&limit=30', proxyIndex), true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          renderApiSearchResults(xhr.responseText, q);
+        } catch (e) {
+          content.innerHTML = '<div class="error">Failed to parse search results.<br>' + escapeHtml(e.message) + '</div>';
+        }
+      } else {
+        trySearch(q, proxyIndex + 1);
+      }
+    }
+  };
+  xhr.onerror = function() {
+    trySearch(q, proxyIndex + 1);
+  };
+  xhr.send();
+}
+
+function findResultsArray(obj) {
+  if (Array.isArray(obj)) {
+    if (obj.length > 0 && typeof obj[0] === 'object' && obj[0] !== null) return obj;
+    return null;
+  }
+  if (typeof obj === 'object' && obj !== null) {
+    var keys = ['results', 'data', 'items', 'animes', 'series', 'movies'];
+    for (var k = 0; k < keys.length; k++) {
+      if (obj[keys[k]]) {
+        var found = findResultsArray(obj[keys[k]]);
+        if (found) return found;
+      }
+    }
+    for (var key in obj) {
+      if (obj.hasOwnProperty(key)) {
+        var f = findResultsArray(obj[key]);
+        if (f) return f;
+      }
+    }
+  }
+  return null;
+}
+
+function findField(item, candidates) {
+  for (var i = 0; i < candidates.length; i++) {
+    if (item[candidates[i]] !== undefined && item[candidates[i]] !== null) return item[candidates[i]];
+  }
+  return null;
+}
+
+function slugify(title) {
+  return String(title)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+function findHrefInItem(item) {
+  var direct = findField(item, ['href', 'url', 'link', 'slug', 'path']);
+  if (direct && /\/(series|movie)\/[^\/]+\/[^\/]+/.test(direct)) return direct;
+
+  var id = findField(item, ['id', '_id']);
+  var type = findField(item, ['type', 'category']);
+  var title = findField(item, ['title', 'name', 'animeTitle']);
+  if (id && title) {
+    var base = (type && /movie/i.test(type)) ? '/movie/' : '/series/';
+    return base + slugify(title) + '/' + id;
+  }
+  if (id) {
+    var base2 = (type && /movie/i.test(type)) ? '/movie/' : '/series/';
+    return base2 + id;
+  }
+
+  for (var key in item) {
+    if (typeof item[key] === 'string' && /\/(series|movie)\//.test(item[key])) {
+      return item[key];
+    }
+  }
+  return null;
+}
+
+function renderApiSearchResults(responseText, query) {
+  var content = document.getElementById('content');
+  var json;
+  try {
+    json = JSON.parse(responseText);
+  } catch (e) {
+    content.innerHTML = '<div class="error">Search returned invalid JSON.</div>';
+    return;
+  }
+
+  var arr = findResultsArray(json);
+  if (!arr || arr.length === 0) {
+    content.innerHTML = '<div class="error">No results for "' + escapeHtml(query) + '".</div>';
+    return;
+  }
+
+  var out = '';
+  var count = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var item = arr[i];
+    var href = findHrefInItem(item);
+    if (!href) continue;
+    href = String(href).split('?')[0];
+
+    var img = findField(item, ['poster', 'image', 'img', 'imageUrl', 'thumbnail', 'cover']) || '';
+    var title = findField(item, ['title', 'name', 'animeTitle']) || 'Untitled';
+
+    out += '<a class="card" href="#" onclick="navTo(\'' + String(href).replace(/'/g, "\\'") + '\');return false;">';
+    if (img) out += '<img src="' + img + '" alt="">';
+    out += '<div class="title">' + escapeHtml(title) + '</div>';
+    out += '</a>';
+    count++;
+  }
+  out += '<div class="clear"></div>';
+
+  if (count === 0) {
+    content.innerHTML = '<div class="error">Got results but couldn\'t extract links. Raw response:<br><pre style="white-space:pre-wrap;font-size:10px;text-align:left;">' + escapeHtml(responseText.substring(0, 1000)) + '</pre></div>';
+  } else {
+    content.innerHTML = '<div class="section-title">Results for "' + escapeHtml(query) + '" (' + count + ')</div><div class="grid">' + out + '</div>';
+  }
+}
+
+function navTo(path) {
+  navHistory.push(path);
+  loadPage(path);
+}
+
+function goBack() {
+  if (navHistory.length > 1) {
+    navHistory.pop();
+    var prev = navHistory[navHistory.length - 1];
+    loadPage(prev);
+  } else {
+    loadPage('/');
+  }
+}
+
+var BROWSE_GENRES = ['action','action%20%26%20adventure','adventure','comedy','drama','ecchi','family','fantasy','horror','mahou%20shoujo','mecha','music','mystery','psychological','romance','sci-fi','sci-fi%20%26%20fantasy','slice%20of%20life','sports','supernatural','thriller'];
+var browseAllItems = [];
+var browseAllSeen = {};
+
+function loadPage(path) {
+  var content = document.getElementById('content');
+
+  if (path === '/browseall') {
+    loadBrowseAll();
+    return;
+  }
+
+  content.innerHTML = '<div class="loading">Loading...</div>';
+  window.scrollTo(0,0);
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', buildUrl(path), true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          if (path.indexOf('/download/') === 0) {
+            renderDownloadPage(xhr.responseText);
+          } else if (path.indexOf('/series/') === 0 || path.indexOf('/movie/') === 0) {
+            renderSeriesPage(xhr.responseText);
+          } else {
+            renderListPage(xhr.responseText);
+          }
+        } catch (e) {
+          content.innerHTML = '<div class="error">Failed to parse page.<br>' + escapeHtml(e.message) + '</div>';
+        }
+      } else {
+        content.innerHTML = '<div class="error">Failed to load page (status ' + xhr.status + ') for path:<br><code>' + escapeHtml(path) + '</code><br>Try reloading.</div>';
+      }
+    }
+  };
+  xhr.onerror = function() {
+    content.innerHTML = '<div class="error">Network error. The proxy or site may be down.</div>';
+  };
+  xhr.send();
+}
+
+function loadBrowseAll() {
+  var content = document.getElementById('content');
+  window.scrollTo(0,0);
+
+  browseAllItems = [];
+  browseAllSeen = {};
+
+  var sources = ['/recent', '/ongoing', '/'];
+  for (var g = 0; g < BROWSE_GENRES.length; g++) {
+    sources.push('/catalog?genre=' + BROWSE_GENRES[g]);
+  }
+
+  var total = sources.length;
+  var done = 0;
+
+  content.innerHTML = '<div class="loading" id="browseLoading">Loading 0 / ' + total + ' sources...</div><div id="browseGrid"></div>';
+
+  function fetchNext(idx) {
+    if (idx >= sources.length) {
+      var loadingEl = document.getElementById('browseLoading');
+      if (loadingEl) loadingEl.parentNode.removeChild(loadingEl);
+      renderBrowseGrid('');
+      return;
+    }
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', buildUrl(sources[idx]), true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        if (xhr.status === 200) {
+          try {
+            var items = extractItems(xhr.responseText);
+            for (var i = 0; i < items.length; i++) {
+              if (!browseAllSeen[items[i].href]) {
+                browseAllSeen[items[i].href] = true;
+                browseAllItems.push(items[i]);
+              }
+            }
+          } catch(e) {}
+        }
+        done++;
+        var loadingEl = document.getElementById('browseLoading');
+        if (loadingEl) loadingEl.innerHTML = 'Loading ' + done + ' / ' + total + ' sources... (' + browseAllItems.length + ' found)';
+        renderBrowseGrid(document.getElementById('filterInput') ? document.getElementById('filterInput').value : '');
+        fetchNext(idx + 1);
+      }
+    };
+    xhr.onerror = function() {
+      done++;
+      fetchNext(idx + 1);
+    };
+    xhr.send();
+  }
+
+  fetchNext(0);
+}
+
+function renderBrowseGrid(filterText) {
+  var gridEl = document.getElementById('browseGrid');
+  if (!gridEl) return;
+
+  filterText = (filterText || '').toLowerCase().trim();
+
+  var out = '';
+  var count = 0;
+  for (var i = 0; i < browseAllItems.length; i++) {
+    var it = browseAllItems[i];
+    if (filterText && it.title.toLowerCase().indexOf(filterText) === -1) continue;
+
+    out += '<a class="card" href="#" onclick="navTo(\'' + it.href.replace(/'/g, "\\'") + '\');return false;">';
+    out += '<img src="' + it.img + '" alt="">';
+    out += '<div class="title">' + escapeHtml(it.title) + '</div>';
+    out += '</a>';
+    count++;
+  }
+  out += '<div class="clear"></div>';
+
+  var header = '<div class="section-title">' + count + ' of ' + browseAllItems.length + ' titles' + (filterText ? ' matching "' + escapeHtml(filterText) + '"' : '') + '</div>';
+  gridEl.innerHTML = header + '<div class="grid">' + out + '</div>';
+}
+
+function filterBrowseAll() {
+  if (browseAllItems.length > 0) {
+    renderBrowseGrid(document.getElementById('filterInput').value);
+  }
+}
+
+function extractItems(html) {
+  var parser = new DOMParser();
+  var doc = parser.parseFromString(html, 'text/html');
+  var links = doc.querySelectorAll('a[href*="/series/"], a[href*="/movie/"]');
+  var items = [];
+  for (var i = 0; i < links.length; i++) {
+    var link = links[i];
+    var href = link.getAttribute('href');
+    if (!href) continue;
+
+    var img = link.querySelector('img');
+    var imgSrc = img ? img.getAttribute('src') : '';
+    if (!imgSrc) continue;
+
+    var title = '';
+    if (img && img.getAttribute('alt')) title = img.getAttribute('alt');
+    var heading = link.querySelector('h1, h2, h3, h4');
+    if (heading && heading.textContent) title = heading.textContent;
+    if (!title) title = link.textContent.replace(/\s+/g, ' ').trim().substring(0, 60);
+    title = title.replace(/\s+/g, ' ').trim();
+    if (!title) title = 'Untitled';
+
+    items.push({ href: href, img: imgSrc, title: title });
+  }
+  return items;
+}
+
+function clearPageBg() {
+  var bgs = document.querySelectorAll('.page-bg, .page-bg-overlay');
+  for (var i = 0; i < bgs.length; i++) bgs[i].parentNode.removeChild(bgs[i]);
+}
+
+function renderListPage(html) {
+  clearPageBg();
+  var content = document.getElementById('content');
+  var items = extractItems(html);
+
+  if (!items || items.length === 0) {
+    content.innerHTML = '<div class="error">No items found on this page.</div>';
+    return;
+  }
+
+  var seen = {};
+  var out = '';
+  var count = 0;
+
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (seen[it.href]) continue;
+    seen[it.href] = true;
+
+    out += '<a class="card" href="#" onclick="navTo(\'' + it.href.replace(/'/g, "\\'") + '\');return false;">';
+    out += '<img src="' + it.img + '" alt="">';
+    out += '<div class="title">' + escapeHtml(it.title) + '</div>';
+    out += '</a>';
+
+    count++;
+    if (count >= 60) break;
+  }
+
+  out += '<div class="clear"></div>';
+
+  if (count === 0) {
+    content.innerHTML = '<div class="error">No items with images found.</div>';
+  } else {
+    content.innerHTML = '<div class="section-title">' + count + ' items</div><div class="grid">' + out + '</div>';
+  }
+}
+
+function extractJsonField(html, fieldName, isString) {
+  var re;
+  if (isString) {
+    re = new RegExp('"' + fieldName + '":"((?:[^"\\\\]|\\\\.)*)"');
+  } else {
+    re = new RegExp('"' + fieldName + '":(\\[[^\\]]*\\]|\\d+(?:\\.\\d+)?)');
+  }
+  var m = html.match(re);
+  return m ? m[1] : null;
+}
+
+function decodeJsonString(s) {
+  if (!s) return '';
+  try {
+    return JSON.parse('"' + s + '"');
+  } catch(e) {
+    return s.replace(/\\n/g, ' ').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+  }
+}
+
+function extractJsonArray(html, fieldName) {
+  var raw = extractJsonField(html, fieldName, false);
+  if (!raw) return [];
+  var items = [];
+  var re = /"((?:[^"\\]|\\.)*)"/g;
+  var m;
+  while ((m = re.exec(raw)) !== null) {
+    items.push(decodeJsonString(m[1]));
+  }
+  return items;
+}
+
+function renderSeriesPage(html) {
+  var content = document.getElementById('content');
+  var parser = new DOMParser();
+  var doc = parser.parseFromString(html, 'text/html');
+  var clean = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+
+  var titleEl = doc.querySelector('h1');
+  var title = titleEl ? titleEl.textContent.trim() : 'Series';
+
+  var posterImg = doc.querySelector('img[src*="metahub"], img[src*="image"], img[src*="poster"]');
+  var posterSrc = posterImg ? posterImg.getAttribute('src') : '';
+
+  var description = decodeJsonString(extractJsonField(clean, 'description', true));
+  var rating = extractJsonField(clean, 'imdbRating', true);
+  var year = extractJsonField(clean, 'releaseInfo', false);
+  var genres = extractJsonArray(clean, 'genres');
+  var languages = extractJsonArray(clean, 'languages');
+  var tags = extractJsonArray(clean, 'tags');
+
+  var out = '';
+
+  if (posterSrc) {
+    out += '<div class="page-bg" style="background-image:url(\'' + posterSrc + '\');"></div>';
+    out += '<div class="page-bg-overlay"></div>';
+  }
+
+  out += '<a href="#" class="back-link" onclick="goBack();return false;">&larr; Back</a>';
+
+  if (posterSrc) {
+    out += '<div class="detail-hero"><img src="' + posterSrc + '"></div>';
+  }
+
+  out += '<div class="detail-title">' + escapeHtml(title) + '</div>';
+
+  var metaParts = [];
+  if (rating) metaParts.push('<span class="badge">&#9733; ' + escapeHtml(rating) + '</span>');
+  if (year) metaParts.push('<span class="badge">' + escapeHtml(year) + '</span>');
+  if (metaParts.length) out += '<div class="detail-meta">' + metaParts.join(' ') + '</div>';
+
+  if (description) {
+    out += '<div class="synopsis">' + escapeHtml(description) + '</div>';
+  }
+
+  if (languages.length) {
+    out += '<div class="tags"><strong style="font-size:11px;color:#888;display:block;margin-bottom:4px;">AUDIO</strong>';
+    for (var li = 0; li < languages.length; li++) {
+      out += '<span class="tag" style="color:#a78bfa;background:rgba(139,92,246,0.12);">' + escapeHtml(languages[li]) + '</span>';
+    }
+    out += '</div>';
+  }
+
+  if (genres.length || tags.length) {
+    out += '<div class="tags">';
+    for (var gi = 0; gi < genres.length; gi++) {
+      out += '<span class="tag">' + escapeHtml(genres[gi]) + '</span>';
+    }
+    for (var ti = 0; ti < Math.min(tags.length, 15); ti++) {
+      out += '<span class="tag">' + escapeHtml(tags[ti]) + '</span>';
+    }
+    out += '</div>';
+  }
+
+  var epLinks = doc.querySelectorAll('a[href*="/download/"]');
+  out += '<div class="section-title">Episodes</div>';
+
+  if (!epLinks || epLinks.length === 0) {
+    out += '<div class="error">No episodes found.</div>';
+  } else {
+    var seen = {};
+    for (var i = 0; i < epLinks.length; i++) {
+      var a = epLinks[i];
+      var href = a.getAttribute('href');
+      if (!href || seen[href]) continue;
+      seen[href] = true;
+
+      var label = a.getAttribute('title') || a.textContent.replace(/Click to download/i,'').trim();
+      label = label.replace(/\s+/g, ' ').trim();
+      if (!label) label = 'Episode';
+
+      out += '<a href="#" class="ep-row" onclick="navTo(\'' + href.replace(/'/g, "\\'") + '\');return false;">';
+      out += escapeHtml(label);
+      out += '</a>';
+    }
+  }
+
+  content.innerHTML = out;
+}
+
+function renderDownloadPage(html) {
+  clearPageBg();
+  var content = document.getElementById('content');
+  var parser = new DOMParser();
+  var doc = parser.parseFromString(html, 'text/html');
+  var clean = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+
+  var titleEl = doc.querySelector('h1');
+  var title = titleEl ? titleEl.textContent.trim() : 'Download';
+
+  var subText = '';
+  var allP = doc.querySelectorAll('p');
+  for (var pi = 0; pi < allP.length; pi++) {
+    if (/Season\s*\d+/i.test(allP[pi].textContent)) {
+      subText = allP[pi].textContent.replace(/\s+/g, ' ').trim();
+      break;
+    }
+  }
+
+  var streams = [];
+  var streamRe = /\{"name":"((?:[^"\\]|\\.)*)","title":"((?:[^"\\]|\\.)*)","url":"((?:[^"\\]|\\.)*)"/g;
+  var sm;
+  while ((sm = streamRe.exec(clean)) !== null) {
+    streams.push({
+      name: decodeJsonString(sm[1]),
+      title: decodeJsonString(sm[2]),
+      url: decodeJsonString(sm[3])
+    });
+  }
+
+  var tgMatch = clean.match(/https:\/\/animeshrinexyz\.blogspot\.com\/[^"]*/);
+  var tgUrl = tgMatch ? tgMatch[0] : null;
+
+  var audioEls = doc.querySelectorAll('[class*="violet-glow"]');
+  var audio = [];
+  for (var ai = 0; ai < audioEls.length; ai++) {
+    var t = audioEls[ai].textContent.trim();
+    if (t) audio.push(t);
+  }
+  if (audio.length === 0) {
+    audio = extractJsonArray(clean, 'languages');
+  }
+
+  var out = '';
+  out += '<a href="#" class="back-link" onclick="goBack();return false;">&larr; Back</a>';
+  out += '<div class="detail-title">' + escapeHtml(title) + '</div>';
+  if (subText) out += '<div class="detail-meta">' + escapeHtml(subText) + '</div>';
+
+  if (audio.length) {
+    out += '<div class="tags"><strong style="font-size:11px;color:#888;display:block;margin-bottom:4px;">AUDIO</strong>';
+    for (var au = 0; au < audio.length; au++) {
+      out += '<span class="tag" style="color:#a78bfa;background:rgba(139,92,246,0.12);">' + escapeHtml(audio[au]) + '</span>';
+    }
+    out += '</div>';
+  }
+
+  out += '<div class="section-title">Download Options</div>';
+
+  if (streams.length === 0) {
+    out += '<div class="error">No download links found in page data.</div>';
+  } else {
+    var seenUrl = {};
+    for (var si = 0; si < streams.length; si++) {
+      var s = streams[si];
+      if (seenUrl[s.url]) continue;
+      seenUrl[s.url] = true;
+
+      var sizeMatch = s.title.match(/([\d.]+\s*[KMG]B)/i);
+      var size = sizeMatch ? sizeMatch[1] : '';
+
+      out += '<div class="dl-card">';
+      out += '<div class="q-label">' + escapeHtml(s.name) + '</div>';
+      if (size) out += '<div class="q-meta">' + escapeHtml(size) + '</div>';
+      out += '<a class="btn-download" href="' + s.url + '" target="_blank">Download Now</a>';
+      out += '<a class="btn-vlc" href="#" onclick="window.location=\'vlc://' + s.url.replace(/'/g, "\\'") + '\';return false;">&#9654; Play in VLC</a>';
+      out += '</div>';
+    }
+  }
+
+  if (tgUrl) {
+    out += '<div style="padding:0 12px;"><a class="btn-telegram" href="' + tgUrl + '" target="_blank">Get File on Telegram</a></div>';
+  }
+
+  content.innerHTML = out;
+}
+
+loadPage('/');
+</script>
+
+</body>
+</html>
